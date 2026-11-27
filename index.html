@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lumen: visual filters for WoW Retail</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{--bg:#f3f5f9;--surface:#fff;--ink:#141a30;--muted:#566080;--line:#d9deea;--gold:#ffd100;--gold-ink:#1a1500;--link:#7a5c00;--code:#eaeef6;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1325;--surface:#181e38;--ink:#ebe9f5;--muted:#9aa2c4;--line:#2b3358;--link:#ffd100;--code:#222a4c}}
+:root[data-theme="dark"]{--bg:#0f1325;--surface:#181e38;--ink:#ebe9f5;--muted:#9aa2c4;--line:#2b3358;--link:#ffd100;--code:#222a4c}
+html{background:var(--bg);scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1.0625rem/1.6 "Instrument Sans",system-ui,sans-serif}
+main{max-width:46rem;margin:0 auto;padding:0 1.1rem 4rem}
+h1,h2{font-family:"Bricolage Grotesque","Instrument Sans",system-ui,sans-serif;line-height:1.05;letter-spacing:-.02em;margin:0}
+h1{font-size:clamp(3.4rem,15vw,6.5rem);font-weight:800;padding-top:2.2rem}
+h2{font-size:1.7rem;font-weight:800;margin:3.2rem 0 1rem}
+.lead{font-size:1.25rem;max-width:34rem;margin:.9rem 0 .4rem}
+.meta{color:var(--muted);margin:0 0 1.6rem;font-size:.95rem}
+code,kbd{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.88em;background:var(--code);padding:.12em .4em;border-radius:5px;overflow-wrap:anywhere}
+.scene{position:relative;isolation:isolate;overflow:hidden;border-radius:12px;aspect-ratio:16/10;background:#000;border:1px solid var(--line)}
+.scene svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scene i{position:absolute;inset:0;display:block;transition:background .7s ease}
+#mul{mix-blend-mode:multiply}#add{mix-blend-mode:plus-lighter}
+.bar{position:absolute;left:0;right:0;background:#000;transition:height .7s ease;z-index:2}
+#bt{top:0}#bb{bottom:0}
+.chips{display:flex;flex-wrap:wrap;gap:.45rem;margin:.9rem 0 .5rem}
+.chips button{font:500 .95rem "Instrument Sans",sans-serif;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:.4rem .85rem .4rem .6rem;display:inline-flex;align-items:center;gap:.45rem;cursor:pointer;min-height:2.5rem}
+.chips button[aria-pressed="true"]{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.chips b{width:.8rem;height:.8rem;border-radius:50%;border:1px solid rgba(128,128,128,.5)}
+.note{color:var(--muted);font-size:.92rem;margin:.3rem 0 0}
+.dl{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem 1.1rem;margin-top:1.6rem}
+.btn{font:600 1.05rem "Instrument Sans",sans-serif;background:var(--gold);color:var(--gold-ink);border:0;border-radius:10px;padding:.8rem 1.4rem;cursor:pointer;min-height:3rem}
+.btn:active{transform:translateY(1px)}
+#st{color:var(--muted);font-size:.95rem;min-height:1.4em}
+ol{padding-left:0;list-style:none;counter-reset:s;margin:0}
+ol li{counter-increment:s;position:relative;padding:0 0 1.2rem 2.6rem}
+ol li::before{content:counter(s);position:absolute;left:0;top:.05rem;width:1.8rem;height:1.8rem;border-radius:50%;background:var(--gold);color:var(--gold-ink);font:800 .95rem "Bricolage Grotesque",sans-serif;display:grid;place-items:center}
+ol li strong{display:block}
+.path{display:block;margin:.4rem 0;padding:.5rem .7rem;background:var(--code);border-radius:8px;font:400 .85rem "IBM Plex Mono",monospace;overflow-x:auto;white-space:nowrap}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:30rem}
+td{padding:.6rem .8rem;border-top:1px solid var(--line);vertical-align:top}
+tr:first-child td{border-top:0}td:first-child{white-space:nowrap}
+dt{font-weight:600;margin-top:1rem}dd{margin:.15rem 0 0;color:var(--muted)}
+a{color:var(--link)}
+footer{color:var(--muted);font-size:.88rem;margin-top:3rem;border-top:1px solid var(--line);padding-top:1rem}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.scene i,.bar{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Lumen</h1>
+<p class="lead">Color grading, vignette, letterbox bars and a smart interface fade for World of Warcraft Retail.</p>
+<p class="meta">Version 1.1.0, built for Retail 12.1.0 and 12.1.5. Free, one folder, no dependencies.</p>
+
+<figure style="margin:0">
+<div class="scene" id="scene">
+<svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" aria-label="Fantasy landscape used to preview the filter presets" role="img">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f86d8"/><stop offset=".55" stop-color="#9fc2e8"/><stop offset="1" stop-color="#f8dca4"/></linearGradient>
+<radialGradient id="sun"><stop offset="0" stop-color="#fffbe0"/><stop offset=".35" stop-color="#ffe9a6"/><stop offset="1" stop-color="#ffe9a6" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="800" height="500" fill="url(#sky)"/>
+<circle cx="560" cy="270" r="170" fill="url(#sun)"/>
+<path d="M0 320 L110 220 L200 300 L330 190 L450 310 L560 240 L680 320 L800 230 V500 H0Z" fill="#7a8fba"/>
+<path d="M0 380 L140 300 L260 370 L400 290 L540 380 L680 310 L800 370 V500 H0Z" fill="#4d6288"/>
+<path d="M0 430 Q200 380 400 430 T800 410 V500 H0Z" fill="#3f7050"/>
+<path d="M0 470 Q250 430 500 470 T800 455 V500 H0Z" fill="#2c5237"/>
+<g fill="#222840"><rect x="600" y="330" width="26" height="80"/><path d="M594 332 L613 296 L632 332Z"/><rect x="636" y="360" width="20" height="50"/><path d="M632 362 L646 336 L660 362Z"/></g>
+<g fill="#1d3a2a"><path d="M90 440 L110 380 L130 440Z"/><path d="M130 450 L155 385 L180 450Z"/><path d="M240 455 L260 400 L280 455Z"/></g>
+</svg>
+<i id="mul"></i><i id="add"></i><i id="vig"></i>
+<div class="bar" id="bt"></div><div class="bar" id="bb"></div>
+</div>
+<div class="chips" id="chips" role="group" aria-label="Filter presets"></div>
+<figcaption class="note">Live preview of the eight built-in presets. In game the filter draws over the 3D world and the interface stays clear, unless you turn on “Also filter the interface”.</figcaption>
+</figure>
+
+<div class="dl">
+<button class="btn" id="dl" type="button">Download Lumen.zip</button>
+<span id="st" role="status"></span>
+</div>
+<p class="note">The zip holds one folder, <code>Lumen</code>, with <code>Lumen.toc</code>, <code>Lumen.lua</code> and <code>Bindings.xml</code> (7 KB).</p>
+
+<h2>Install</h2>
+<ol>
+<li><strong>Download and close the game</strong>Save <code>Lumen.zip</code> with the button above. If WoW is running, quit it fully. A new addon is only found on a fresh launch, not after <code>/reload</code>.</li>
+<li><strong>Extract into your Retail AddOns folder</strong>Extract the zip so the <code>Lumen</code> folder sits inside <code>AddOns</code>. Create the <code>AddOns</code> folder if it doesn’t exist.
+<span class="path">Windows: C:\Program Files (x86)\World of Warcraft\_retail_\Interface\AddOns\</span>
+<span class="path">Mac: /Applications/World of Warcraft/_retail_/Interface/AddOns/</span>
+You should end up with <code>AddOns\Lumen\Lumen.toc</code>. If you see <code>Lumen\Lumen\Lumen.toc</code>, move the inner folder up one level.</li>
+<li><strong>Enable it at character select</strong>Launch from the Battle.net app set to Retail. On the character select screen, click <em>AddOns</em> in the bottom left and tick Lumen. If it shows as out of date after a patch, tick <em>Load out of date AddOns</em>.</li>
+<li><strong>Log in and type <code>/lumen</code></strong>The settings panel opens. Pick a preset and you’re done. Your choices save automatically between sessions.</li>
+</ol>
+
+<h2>Use</h2>
+<div class="tw"><table>
+<tr><td><code>/lumen</code></td><td>Open the settings panel (also under Game Menu, Options, AddOns, Lumen)</td></tr>
+<tr><td><code>/lumen on</code> <code>off</code></td><td>Turn the filter on or off</td></tr>
+<tr><td><code>/lumen toggle</code></td><td>Flip between on and off</td></tr>
+<tr><td><code>/lumen auto</code></td><td>Turn automatic preset switching on or off</td></tr>
+<tr><td><code>/lumen reset</code></td><td>Restore all defaults</td></tr>
+<tr><td><code>/lumen warm</code></td><td>Jump to a preset by name: natural, warm, sepia, frost, dusk, verdant, noir or cinema</td></tr>
+</table></div>
+<dl>
+<dt>Key bindings</dt><dd>Game Menu, Options, Keybindings, AddOns, Lumen. Bind “Toggle Lumen filter” and “Next Lumen preset”.</dd>
+<dt>Settings, filter page</dt><dd>Presets and filter controls, plus “Also filter the interface” and “Soft blend”. On the preset button, left-click goes to the next preset and right-click to the previous one.</dd>
+<dt>Settings, interface page</dt><dd>Fade the interface when you stop touching the mouse (you set the delay and opacity), and fade the menu, bags and XP bar until you mouse over them. The fade ends the moment you move the mouse, target something, cast or enter combat.</dd>
+<dt>Auto-switch by context</dt><dd>Assign a preset to each of daytime, night (8pm to 6am, from your computer’s clock), indoors, and dungeons and raids. Defaults are Natural, Dusk, Sepia and Cinema.</dd>
+<dt>Screenshots</dt><dd>The filter survives Alt+Z (hide interface), so it shows up in screenshots.</dd>
+</dl>
+
+<h2>Troubleshooting</h2>
+<dl>
+<dt>Lumen isn’t in the AddOns list</dt><dd>Check the folder path from step 2 and make sure you launched Retail, not Classic. Then fully restart the game.</dd>
+<dt>The colors look wrong or washed out</dt><dd>Turn on “Soft blend (if filter looks wrong)” on the filter page.</dd>
+<dt>Something feels off after experimenting</dt><dd>Type <code>/lumen reset</code> to return to the defaults.</dd>
+<dt>Updating</dt><dd>Quit the game and extract the new zip over the old <code>Lumen</code> folder. Your settings are kept.</dd>
+</dl>
+
+<footer>Lumen is an independent addon, not affiliated with or endorsed by Blizzard Entertainment.</footer>
+</main>
+
+<script>
+var ZIP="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";
+var P=[["Natural",[1,1,1,0],[1,1,1,0],0,0],["Warm",[1,.84,.66,.85],[1,.55,.15,.05],.25,0],["Sepia",[1,.86,.62,1],[.45,.3,.1,.10],.40,0],["Frost",[.72,.86,1,.9],[.3,.5,1,.05],.20,0],["Dusk",[.62,.58,.92,1],[.2,.1,.4,.06],.45,0],["Verdant",[.8,1,.78,.85],[.2,.7,.2,.04],.15,0],["Noir",[.72,.74,.78,1],[.5,.5,.55,.10],.65,.08],["Cinema",[.9,.95,1,.8],[0,.2,.3,.04],.50,.11]];
+var $=function(i){return document.getElementById(i)},c=function(v){return Math.round(v*255)};
+var chips=$("chips"),btns=[];
+function apply(i){
+  var p=P[i],m=p[1],a=p[2],s=m[3];
+  $("mul").style.background="rgb("+c(1-s*(1-m[0]))+","+c(1-s*(1-m[1]))+","+c(1-s*(1-m[2]))+")";
+  $("add").style.background="rgba("+c(a[0])+","+c(a[1])+","+c(a[2])+","+a[3]+")";
+  $("vig").style.background="radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,"+p[3]+") 100%)";
+  $("bt").style.height=$("bb").style.height=(p[4]*100)+"%";
+  btns.forEach(function(b,j){b.setAttribute("aria-pressed",j===i?"true":"false")});
+}
+P.forEach(function(p,i){
+  var b=document.createElement("button"),d=document.createElement("b"),m=p[1],s=m[3];
+  b.type="button";d.style.background="rgb("+c(1-s*(1-m[0]))+","+c(1-s*(1-m[1]))+","+c(1-s*(1-m[2]))+")";
+  b.appendChild(d);b.appendChild(document.createTextNode(p[0]));
+  b.onclick=function(){apply(i)};chips.appendChild(b);btns.push(b);
+});
+apply(0);
+
+var dlns=null;
+if(window.claude&&claude.use){claude.use("downloads").then(function(d){dlns=d}).catch(function(){})}
+function zipBlob(){
+  var bin=atob(ZIP),u=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  return new Blob([u],{type:"application/zip"});
+}
+function browserSave(){
+  var url=URL.createObjectURL(zipBlob()),a=document.createElement("a");
+  a.href=url;a.download="Lumen.zip";a.style.display="none";
+  document.body.appendChild(a);a.click();
+  setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(url)},4000);
+}
+$("dl").onclick=async function(){
+  var st=$("st");
+  if(!dlns&&window.claude&&claude.use){try{dlns=await claude.use("downloads")}catch(e){}}
+  try{
+    if(dlns){
+      await dlns.save({filename:"Lumen.zip",data:zipBlob()});
+    }else{
+      browserSave();
+    }
+    st.textContent="Saved. Next, extract it into your AddOns folder (step 2).";
+  }catch(e){
+    st.textContent=(e&&e.code==="declined")?"Download cancelled.":"Couldn\u2019t save the file. Try again in a browser.";
+  }
+};
+</script>
+</body>
+</html>
